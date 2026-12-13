@@ -21,7 +21,7 @@ from .models import (
 KEBIJAKAN = {
     # 1. Matriks Kebutuhan Data dan Jadwal
     "matriks": {
-        "sunting": {PERAN_TEKNIS},
+        "sunting": {PERAN_TEKNIS, PERAN_ADMIN},
         "opd": {PERAN_PIC: {"tambah", "ubah"}},   # PIC menyunting lembar OPD-nya
     },
     # 2. Log Verifikasi dan Permintaan Ulang
@@ -41,12 +41,16 @@ KEBIJAKAN = {
     },
     # 5. Pustaka Dokumen
     "pustaka": {
-        "sunting": {PERAN_ADMIN, PERAN_TI, PERAN_HUMAS},
+        "sunting": {PERAN_ADMIN, PERAN_TI, PERAN_HUMAS, PERAN_TEKNIS},
         "opd": {},
     },
     # 6. Rekap Indikator
     "indikator": {
         "sunting": {PERAN_LEADER, PERAN_TEKNIS},
+        "opd": {},
+    },
+    "master_data": {
+        "sunting": {PERAN_TEKNIS, PERAN_ADMIN, PERAN_TI},
         "opd": {},
     },
 }
@@ -80,7 +84,13 @@ def boleh(user, komponen: str, aksi: str, obj=None) -> bool:
     if user.is_superuser:
         return True
 
-    kebijakan = KEBIJAKAN[komponen]
+    kebijakan = KEBIJAKAN.get(komponen, {})
+    if not kebijakan:
+        return False
+
+    # Peran "sunting" boleh semua aksi.
+    if user.peran in kebijakan.get("sunting", ()):
+        return True
 
     # Peran "sunting" boleh semua aksi.
     if user.peran in kebijakan["sunting"]:

@@ -57,25 +57,18 @@ class User(AbstractUser):
         help_text="Menentukan hak akses pada setiap komponen.",
     )
     opd = models.ForeignKey(
-        Opd, verbose_name="OPD/Instansi", null=True, blank=True,
+        "workspace.OPD", verbose_name="OPD/Instansi", null=True, blank=True,
         on_delete=models.SET_NULL, related_name="pengguna",
         help_text="Wajib diisi untuk peran PIC OPD/Instansi.",
     )
     telepon = models.CharField("Telepon", max_length=30, blank=True)
 
-    class Meta:
-        verbose_name = "Pengguna"
-        verbose_name_plural = "Pengguna"
+@property
+def nama_tampil(self) -> str:
+    """Nama lengkap bila ada, jika tidak pakai username."""
+    return self.get_full_name() or self.username
 
-    @property
-    def nama_tampil(self) -> str:
-        """Nama lengkap bila ada, jika tidak pakai username."""
-        return self.get_full_name() or self.username
-
-    @property
-    def label_peran(self) -> str:
-        """Teks peran yang mudah dibaca (mis. 'Tim Teknis')."""
-        return self.get_peran_display()
-
-    def __str__(self):
-        return self.nama_tampil
+@property
+def label_peran(self) -> str:
+    """Teks peran yang mudah dibaca (mis. 'Tim Teknis')."""
+    return self.get_peran_display()

@@ -5,11 +5,13 @@ Setiap form adalah ModelForm: Django otomatis membuat kolom isian dari
 model. `GayaMixin` hanya menambahkan class CSS agar tampil sesuai tema.
 """
 from django import forms
-
+from django.db.models import Q
 from accounts.models import PERAN_PIC, User
 
-from .models import Agenda, ButirData, Dokumen, LogVerifikasi, TindakLanjut, PencapaianData, JenisData
+from .models import Agenda, ButirData, Dokumen, LogVerifikasi, TindakLanjut, OPD, JenisData, Subsektor, Komoditas, PencapaianData, PILIHAN_TRIWULAN_PENCAPAIAN,tahun_default
 
+def _is_pic_terbatas(user):
+    return bool(user and user.is_authenticated and user.peran == PERAN_PIC and not user.is_superuser)
 
 def input_tanggal():
     """Widget tanggal HTML5 (kalender bawaan browser)."""
@@ -83,6 +85,63 @@ class JawabKlarifikasiForm(GayaMixin, forms.ModelForm):
         widgets = {"jawaban_klarifikasi": forms.Textarea(attrs={"rows": 5})}
 
 
+class OPDModelChoiceField(forms.ModelChoiceField):
+    """Menampilkan nama OPD yang jelas pada dropdown."""
+
+    def label_from_instance(self, obj):
+        return getattr(obj, "nama_opd", None) or getattr(obj, "nama", str(obj))
+
+
+class ButirDataForm(GayaMixin, forms.ModelForm):
+    opd = OPDModelChoiceField(
+        queryset=OPD.objects.all(),
+        label="OPD/Instansi",
+        required=False,
+        empty_label="---------",
+    )
+
+    class Meta:
+        model = ButirData
+        fields = [
+            "kode", "jenis_data", "sektor", "opd", "pic", "tahun", "triwulan",
+            "periode_referensi", "cakupan", "satuan", "batas_waktu",
+            "tanggal_diterima", "status", "catatan",
+        ]
+        widgets = {
+            "batas_waktu": input_tanggal(),
+            "tanggal_diterima": input_tanggal(),
+            "catatan": forms.Textarea(attrs={"rows": 3}),
+        }
+
+    def __init__(self, *args, user=None, **kwargs):
+        super().__init__(*args, **kwargs)
+
+        qs_pic = User.objects.filter(peran=PERAN_PIC).select_related("opd")
+
+        # Tentukan OPD terpilih (dari POST, instance.opd, atau instance.pencapaian.opd)
+        opd_dipilih = None
+        if "opd" in self.data and self.data.get("opd"):
+            opd_dipilih = OPD.objects.filter(pk=self.data.get("opd")).first()
+        elif self.instance and self.instance.pk:
+            if self.instance.opd_id:
+                opd_dipilih = OPD.objects.filter(pk=self.instance.opd_id).first()
+            elif getattr(self.instance, "pencapaian_id", None) and self.instance.pencapaian.opd_id:
+                opd_dipilih = self.instance.pencapaian.opd
+                self.fields["opd"].initial = opd_dipilih.pk
+
+        # Saring daftar PIC OPD sesuai OPD yang dipilih (jika nama/singkatan cocok dengan Opd akun)
+        if opd_dipilih:
+            qs_terfilter = qs_pic.filter(opd=opd_dipilih)
+            if qs_terfilter.exists():
+                qs_pic = qs_terfilter
+            if qs_terfilter.exists():
+                qs_pic = qs_terfilter
+
+        self.fields["pic"].queryset = qs_pic
+
+        if user is not None and user.peran == PERAN_PIC and not user.is_superuser:
+            for nama in ("opd", "pic", "status"):
+                self.fields.pop(nama, None)
 # ---------------------------------------------------------------------------
 # Komponen 3
 # ---------------------------------------------------------------------------
@@ -170,58 +229,156 @@ ALL_JENIS_DATA_CHOICES = [
     ('Proyek yang sedang berjalan', 'Proyek yang sedang berjalan'),
     ('Anggaran Proyek Berjalan', 'Anggaran Proyek Berjalan'),
 ]
-class PencapaianDataForm(GayaMixin,forms.ModelForm):
-    opd = forms.ChoiceField(
-        choices=OPD_CHOICES, 
-        widget=forms.Select(attrs={'class': 'form-control', 'id': 'id_opd'})
+class PencapaianDataForm(GayaMixin, forms.ModelForm):
+    opd = forms.ModelChoiceField(
+        queryset=OPD.objects.all(),
+        label="OPD",
+        empty_label="---------",
+        widget=forms.Select(attrs={"class": "form-control", "id": "id_opd"}),
     )
-    jenis_data = forms.ChoiceField(
-        choices=ALL_JENIS_DATA_CHOICES, 
-        widget=forms.Select(attrs={'class': 'form-control', 'id': 'id_jenis_data'})
+    jenis_data = forms.ModelChoiceField(
+        queryset=JenisData.objects.none(),
+        label="Jenis data",
+        empty_label="---------",
+        widget=forms.Select(attrs={"class": "form-control", "id": "id_jenis_data"}),
+    )
+    subsektor = forms.ModelChoiceField(
+        queryset=Subsektor.objects.none(),
+        label="Subsektor",
+        required=False,
+        empty_label="---------",
+        widget=forms.Select(attrs={"class": "form-control", "id": "id_subsektor"}),
+    )
+    komoditas = forms.ModelChoiceField(
+        queryset=Komoditas.objects.none(),
+        label="Komoditas",
+        required=False,
+        empty_label="---------",
+        widget=forms.Select(attrs={"class": "form-control", "id": "id_komoditas"}),
     )
 
     class Meta:
         model = PencapaianData
-        fields = ['opd', 'jenis_data', 'tahun', 'triwulan', 'nilai']
+        fields = ["opd", "jenis_data", "subsektor", "komoditas", "tahun", "triwulan", "nilai"]
         widgets = {
-            'tahun': forms.NumberInput(attrs={'class': 'form-control'}),
-            'triwulan': forms.Select(attrs={'class': 'form-control'}),
-            'nilai': forms.TextInput(attrs={'class': 'form-control'}),
+            "tahun": forms.NumberInput(attrs={"class": "form-control", "id": "id_tahun"}),
+            "triwulan": forms.Select(attrs={"class": "form-control", "id": "id_triwulan"}),
+            "nilai": forms.TextInput(attrs={"class": "form-control", "id": "id_nilai"}),
+            "fenomena": forms.Textarea(attrs={
+                    "class": "input",
+                    "rows": 3,
+                    "placeholder": "Penjelasan fenomena / penyebab kenaikan atau penurunan nilai (opsional)...",}),
         }
 
-    def __init__(self, *args, **kwargs):
+    def __init__(self, *args, user=None, **kwargs):
         super().__init__(*args, **kwargs)
-        # Jika ingin membatasi jenis data saat form dimuat ulang/validasi
-        if 'opd' in self.data:
-            try:
-                opd_id = int(self.data.get('opd'))
-                self.fields['jenis_data'].queryset = JenisData.objects.filter(opd_id=opd_id)
-            except (ValueError, TypeError):
-                self.fields['jenis_data'].queryset = JenisData.objects.none()
-        elif self.instance.pk:
-            opd_val = getattr(self.instance, "opd", None)
-            if isinstance(opd_val, str):
-                # Sesuaikan jika JenisData punya field nama/foreignkey OPD, misal:
-                # self.fields['jenis_data'].queryset = JenisData.objects.filter(opd__nama=opd_val)
-                self.fields['jenis_data'].queryset = JenisData.objects.all()
-            elif opd_val is not None:
-                self.fields['jenis_data'].queryset = JenisData.objects.filter(opd=opd_val)
+        self.user = user
+        if _is_pic_terbatas(user):
+            if user.opd_id:
+                self.fields["opd"].queryset = OPD.objects.filter(pk=user.opd_id)
+                self.fields["opd"].initial = user.opd_id
+                if not self.instance.pk:
+                    self.instance.opd_id = user.opd_id
             else:
-                self.fields['jenis_data'].queryset = JenisData.objects.none()
+                self.fields["opd"].queryset = OPD.objects.none()
+
+    def clean(self):
+        cleaned_data = super().clean()
+        komoditas = cleaned_data.get("komoditas")
+        tahun = cleaned_data.get("tahun")
+        triwulan = cleaned_data.get("triwulan")
+
+        if komoditas and tahun and triwulan:
+            qs = PencapaianData.objects.filter(
+                komoditas=komoditas,
+                tahun=tahun,
+                triwulan=triwulan,
+            )
+            if self.instance and self.instance.pk:
+                qs = qs.exclude(pk=self.instance.pk)
+
+            if qs.exists():
+                raise forms.ValidationError(
+                    f"Data untuk komoditas '{komoditas.nama_komoditas}' pada Tahun {tahun} ({triwulan}) sudah tersedia di database. "
+                    "Silakan ubah data yang sudah ada di menu Daftar Pencapaian Data OPD."
+                )
+        return cleaned_data            
 
 # ---------------------------------------------------------------------------
 # Komponen edit Data Pencapaian
 # ---------------------------------------------------------------------------
-class EditPencapaianForm(forms.ModelForm):
-    class Meta:
-        model = PencapaianData
-        fields = ["opd", "jenis_data", "tahun", "triwulan", "nilai"]  #
-
+class EditPencapaianForm(PencapaianDataForm):
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
-
-        # Kunci OPD dan Jenis Data agar tidak bisa diubah
-        for nama_field in ("opd", "jenis_data"):
+        for nama_field in ("opd", "jenis_data", "subsektor", "komoditas"):
             if nama_field in self.fields:
                 self.fields[nama_field].disabled = True
-                self.fields[nama_field].widget.attrs["readonly"] = True
+
+# ---------------------------------------------------------------------------
+# Komponen input OPD, Jenis Data, Subsektor, Komoditas
+# ---------------------------------------------------------------------------
+class OPDForm(GayaMixin, forms.ModelForm):
+    class Meta:
+        model = OPD
+        fields = ["inisial_opd", "nama_opd"]
+
+
+class JenisDataForm(GayaMixin, forms.ModelForm):
+    class Meta:
+        model = JenisData
+        fields = ["inisial_jenis_data", "opd", "nama_jenis_data", "satuan"]
+
+
+class SubsektorForm(GayaMixin, forms.ModelForm):
+    class Meta:
+        model = Subsektor
+        fields = ["inisial_subsektor", "jenis_data", "nama_subsektor"]
+
+
+class KomoditasForm(GayaMixin, forms.ModelForm):
+    class Meta:
+        model = Komoditas
+        fields = ["inisial_komoditas", "subsektor", "nama_komoditas"]
+
+class KomoditasUploadExcelForm(GayaMixin, forms.Form):
+    subsektor = forms.ModelChoiceField(
+        queryset=Subsektor.objects.select_related("jenis_data", "jenis_data__opd").all(),
+        label="Subsektor",
+        empty_label="---------",
+        help_text="Pilih subsektor terlebih dahulu untuk mengunduh template atau mengunggah data.",
+    )
+    berkas_excel = forms.FileField(
+        label="File Excel (.xlsx)",
+        required=False,
+        widget=forms.ClearableFileInput(attrs={"accept": ".xlsx"}),
+        help_text="Unggah file template Excel (.xlsx) yang sudah diisi daftar komoditas.",
+    )
+
+class PencapaianUploadExcelForm(GayaMixin, forms.Form):
+    subsektor = forms.ModelChoiceField(
+        label="Subsektor",
+        queryset=Subsektor.objects.all(),
+        widget=forms.Select(attrs={"class": "input", "id": "id_upload_subsektor"}),
+    )
+    tahun = forms.IntegerField(
+        label="Tahun",
+        initial=tahun_default,
+        widget=forms.NumberInput(attrs={"class": "input", "id": "id_upload_tahun"}),
+    )
+    triwulan = forms.ChoiceField(
+        label="Triwulan",
+        choices=PILIHAN_TRIWULAN_PENCAPAIAN,
+        widget=forms.Select(attrs={"class": "input", "id": "id_upload_triwulan"}),
+    )
+    berkas_excel = forms.FileField(
+        label="File Excel (.xlsx)",
+        widget=forms.ClearableFileInput(attrs={"class": "input", "accept": ".xlsx"}),
+    )
+
+    def __init__(self, *args, user=None, **kwargs):
+        super().__init__(*args, **kwargs)
+        if user and user.is_authenticated and user.peran == PERAN_PIC and not user.is_superuser:
+            if user.opd_id:
+                self.fields["subsektor"].queryset = Subsektor.objects.filter(jenis_data__opd_id=user.opd_id)
+            else:
+                self.fields["subsektor"].queryset = Subsektor.objects.none()

@@ -15,9 +15,12 @@
   </div>
   <div class="aksi-kepala">
     {% if bisa_tambah %}
+      {% if prefix == 'master_komoditas' %}
+        <a class="btn btn-ghost" href="{% url 'master_komoditas_upload' %}">Upload Excel</a>
+      {% endif %}
       <a class="btn btn-primary" href="{% url prefix|add:'_tambah' %}">{% ikon "tambah" 18 %} Tambah data</a>
     {% endif %}
-  </div>
+</div>
 </div>
 
 {% if tanpa_opd %}
@@ -27,32 +30,72 @@
 {% endif %}
 
 {# ---- Bilah pencarian & filter (metode GET) ---- #}
-<form class="card filter-bar" method="get">
-  <input class="input cari" type="search" name="q" value="{{ q }}" placeholder="Cari data…">
-  {% if filter_status %}
-    <select class="input" name="status">
-      <option value="">Semua status</option>
-      {% for kode, nama in filter_status %}
-        <option value="{{ kode }}" {% if kode == status_dipilih %}selected{% endif %}>{{ nama }}</option>
-      {% endfor %}
+<form method="get" class="card filter-bar">
+    <input type="text" name="q" value="{{ request.GET.q }}" placeholder="Cari data..." class="input cari">
+
+    {% if opd_opsi and not dibatasi %}
+    <select name="opd" class="input">
+        <option value="">Semua OPD</option>
+        {% for o in opd_opsi %}
+            <option value="{{ o.pk }}" {% if request.GET.opd == o.pk|stringformat:"s" %}selected{% endif %}>
+                {{ o.nama_opd|default:o.inisial_opd }}
+            </option>
+        {% endfor %}
     </select>
-  {% endif %}
-  {% if filter_waktu %}
-    <select class="input" name="tahun">
-      <option value="">Semua tahun</option>
-      {% for t in tahun_opsi %}
-        <option value="{{ t|stringformat:'d' }}" {% if t|stringformat:'d' == tahun_dipilih %}selected{% endif %}>{{ t|stringformat:'d' }}</option>
-      {% endfor %}
+    {% endif %}
+
+    {% if jenis_data_opsi %}
+    <select name="jenis_data" class="input">
+        <option value="">Semua jenis data</option>
+        {% for jd in jenis_data_opsi %}
+            <option value="{{ jd.pk }}" {% if request.GET.jenis_data == jd.pk|stringformat:"s" %}selected{% endif %}>
+                {{ jd.nama_jenis_data }}
+            </option>
+        {% endfor %}
     </select>
-    <select class="input" name="triwulan">
-      <option value="">Semua triwulan</option>
-      {% for n in "1234" %}
-        <option value="{{ n }}" {% if n == triwulan_dipilih %}selected{% endif %}>Triwulan {{ n }}</option>
-      {% endfor %}
+    {% endif %}
+
+    {% if subsektor_opsi %}
+    <select name="subsektor" class="input">
+        <option value="">Semua subsektor</option>
+        {% for sub in subsektor_opsi %}
+            <option value="{{ sub.pk }}" {% if request.GET.subsektor == sub.pk|stringformat:"s" %}selected{% endif %}>
+                {{ sub.nama_subsektor }}
+            </option>
+        {% endfor %}
     </select>
-  {% endif %}
-  <button class="btn btn-ghost" type="submit">{% ikon "cari" 16 %} Terapkan</button>
-  <a class="btn btn-ghost" href="{{ request.path }}">Atur ulang</a>
+    {% endif %}
+
+    {% if status_opsi %}
+    <select name="status" class="input">
+        <option value="">Semua status</option>
+        {% for val, label in status_opsi %}
+            <option value="{{ val }}" {% if request.GET.status == val %}selected{% endif %}>{{ label }}</option>
+        {% endfor %}
+    </select>
+    {% endif %}
+
+    {% if tahun_opsi %}
+    <select name="tahun" class="input">
+        <option value="">Semua tahun</option>
+        {% for th in tahun_opsi %}
+            <option value="{{ th }}" {% if request.GET.tahun == th|stringformat:"s" %}selected{% endif %}>{{ th }}</option>
+        {% endfor %}
+    </select>
+    {% endif %}
+
+    {% if triwulan_opsi %}
+    <select name="triwulan" class="input">
+        <option value="">Semua triwulan</option>
+        {% for val, label in triwulan_opsi %}
+            <option value="{{ val }}" {% if request.GET.triwulan == val|stringformat:"s" %}selected{% endif %}>{{ label }}</option>
+        {% endfor %}
+    </select>
+    {% endif %}
+    
+
+    <button type="submit" class="btn btn-ghost btn-sm">{% ikon "cari" 15 %} Terapkan</button>
+    <a href="{{ request.path }}" class="btn btn-ghost btn-sm">Atur ulang</a>
 </form>
 
 {# ---- Tabel ---- #}
@@ -94,14 +137,43 @@
     </table>
   </div>
 
-  {% if is_paginated %}
-    <div class="paginasi">
-      <span>Halaman {{ page_obj.number }} dari {{ page_obj.paginator.num_pages }} · {{ page_obj.paginator.count }} data</span>
-      <div class="tombol">
-        {% if page_obj.has_previous %}<a class="btn btn-ghost btn-sm" href="?{{ qs }}&page={{ page_obj.previous_page_number }}">‹ Sebelumnya</a>{% endif %}
-        {% if page_obj.has_next %}<a class="btn btn-ghost btn-sm" href="?{{ qs }}&page={{ page_obj.next_page_number }}">Berikutnya ›</a>{% endif %}
-      </div>
+  <div class="paginasi" style="display: flex; justify-content: space-between; align-items: center; margin-top: 1rem; gap: 1rem; flex-wrap: wrap;">
+    <div style="display: flex; align-items: center; gap: 0.75rem; flex-wrap: wrap;">
+        {% if is_paginated %}
+        <span class="muted">
+            Halaman {{ page_obj.number }} dari {{ page_obj.paginator.num_pages }} · {{ page_obj.paginator.count }} data
+        </span>
+        {% else %}
+        <span class="muted">
+            Menampilkan {{ baris|length }} data
+        </span>
+        {% endif %}
+
+        <form method="get" style="display: inline-flex; align-items: center; gap: 0.4rem; margin: 0;">
+            {% for key, val in request.GET.items %}
+                {% if key != "per_page" and key != "page" %}
+                    <input type="hidden" name="{{ key }}" value="{{ val }}">
+                {% endif %}
+            {% endfor %}
+            <label for="per_page_select" class="muted" style="font-size: 0.85rem;">Tampilkan:</label>
+            <select id="per_page_select" name="per_page" class="input" style="width: auto; padding: 0.3rem 0.6rem; font-size: 0.85rem;" onchange="this.form.submit()">
+                {% for n in per_page_opsi %}
+                    <option value="{{ n }}" {% if per_page == n %}selected{% endif %}>{{ n }} baris</option>
+                {% endfor %}
+            </select>
+        </form>
     </div>
-  {% endif %}
+
+    {% if is_paginated %}
+    <div style="display: flex; gap: 0.5rem;">
+        {% if page_obj.has_previous %}
+            <a href="?{% if query_params %}{{ query_params }}&{% endif %}page={{ page_obj.previous_page_number }}" class="btn btn-ghost btn-sm">‹ Sebelumnya</a>
+        {% endif %}
+        {% if page_obj.has_next %}
+            <a href="?{% if query_params %}{{ query_params }}&{% endif %}page={{ page_obj.next_page_number }}" class="btn btn-ghost btn-sm">Berikutnya ›</a>
+        {% endif %}
+    </div>
+    {% endif %}
+  </div>
 </div>
 {% endblock %}

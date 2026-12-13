@@ -1,28 +1,75 @@
 {% extends "base.html" %}{% load ranah_tags %}
 {% comment %}
   workspace/dashboard.html - Beranda RANAH.
-  Susunan: banner sambutan -> 4 angka ringkas -> 6 kartu komponen
-  (mengikuti Gambar 4.6) -> agenda & jatuh tempo -> ringkasan indikator.
-  Semua variabel disiapkan oleh views.DashboardView.
+  Susunan: banner sambutan -> filter periode -> 4 angka ringkas -> 6 kartu komponen
+  -> agenda & input data OPD terbaru -> ringkasan indikator.
 {% endcomment %}
 {% block title %}Beranda{% endblock %}
 {% block heading %}Beranda{% endblock %}
 
 {% block content %}
 <section class="hero">
-  <h2>Selamat datang, {{ user.nama_tampil }} 👋</h2>
-  <p>{% now "l, j F Y" %} · Ruang kerja bersama untuk koordinasi data PDRB triwulanan.</p>
-  <span class="chip">Triwulan {{ triwulan }} · {{ tahun|stringformat:"d" }}</span>
+  <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap">
+    <div>
+      <h2>Selamat datang, {{ nama_sapaan|default:user.username }} 👋</h2>
+      <p>{% now "l, j F Y" %} · Ruang kerja bersama untuk koordinasi data PDRB triwulanan.</p>
+      <span class="chip">Periode Tampil: {{ label_periode }}</span>
+    </div>
+    <div style="display:flex;gap:8px;flex-wrap:wrap">
+      <a class="btn" style="background:#fff;color:#ea580c;font-weight:600" href="{% url 'tambah_pencapaian' %}">+ Input Data OPD</a>
+      <a class="btn" style="background:rgba(255,255,255,.92);color:#9a3412;font-weight:600" href="{% url 'daftar_pencapaian' %}">Lihat Hasil Input OPD</a>
+    </div>
+  </div>
 </section>
+
+{# ---- Filter Periode Tahun & Triwulan ---- #}
+<form method="get" class="card card-pad" style="margin-bottom:14px;padding:12px 16px">
+  <div style="display:flex;align-items:flex-end;gap:12px;flex-wrap:wrap">
+    <div style="min-width:160px">
+      <label for="filter_tahun" style="display:block;font-size:.78rem;font-weight:600;margin-bottom:4px;color:#475569">Tahun</label>
+      <select id="filter_tahun" name="tahun" class="input" onchange="this.form.submit()">
+        <option value="">Semua Tahun</option>
+        {% for th in pilihan_tahun %}
+          <option value="{{ th }}" {% if tahun_filter == th %}selected{% endif %}>{{ th }}</option>
+        {% endfor %}
+      </select>
+    </div>
+
+    <div style="min-width:190px">
+      <label for="filter_triwulan" style="display:block;font-size:.78rem;font-weight:600;margin-bottom:4px;color:#475569">Triwulan</label>
+      <select id="filter_triwulan" name="triwulan" class="input" onchange="this.form.submit()">
+        <option value="">Semua Triwulan</option>
+        {% for kode_tw, nama_tw in pilihan_triwulan %}
+          <option value="{{ kode_tw }}" {% if tw_filter == kode_tw %}selected{% endif %}>{{ nama_tw }}</option>
+        {% endfor %}
+      </select>
+    </div>
+
+    <div style="display:flex;gap:8px;align-items:center">
+      <button type="submit" class="btn btn-primary btn-sm">Terapkan</button>
+      {% if tahun_filter or tw_filter %}
+        <a href="{% url 'dashboard' %}" class="btn btn-ghost btn-sm">Reset (Semua)</a>
+      {% endif %}
+    </div>
+  </div>
+</form>
 
 {# ---- Angka ringkas ---- #}
 <section class="stat-grid">
   {% for s in statistik %}
-    <div class="card stat">
-      <div class="stat-label">{{ s.label }}</div>
-      <div class="stat-nilai">{{ s.nilai }}</div>
-      <div class="stat-cat">{{ s.catatan }}</div>
-    </div>
+    {% if s.url %}
+      <a class="card stat" href="{% url s.url %}" style="text-decoration:none;color:inherit">
+        <div class="stat-label">{{ s.label }}</div>
+        <div class="stat-nilai">{{ s.nilai }}</div>
+        <div class="stat-cat">{{ s.catatan }}</div>
+      </a>
+    {% else %}
+      <div class="card stat">
+        <div class="stat-label">{{ s.label }}</div>
+        <div class="stat-nilai">{{ s.nilai }}</div>
+        <div class="stat-cat">{{ s.catatan }}</div>
+      </div>
+    {% endif %}
   {% endfor %}
 </section>
 
@@ -45,10 +92,13 @@
   {% endfor %}
 </section>
 
-{# ---- Agenda & jatuh tempo ---- #}
+{# ---- Agenda & Input Data OPD Terbaru ---- #}
 <section class="dua-kolom">
   <div class="card card-pad">
-    <h3 class="section-title">Agenda mendatang</h3>
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px">
+      <h3 class="section-title" style="margin:0">Agenda mendatang</h3>
+      <a class="btn btn-ghost btn-sm" href="{% url 'kalender' %}">Buka kalender</a>
+    </div>
     <ul class="daftar-item">
       {% for a in agenda_mendatang %}
         <li>
@@ -65,27 +115,30 @@
   </div>
 
   <div class="card card-pad">
-    <h3 class="section-title">Batas data 14 hari ke depan</h3>
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px">
+      <h3 class="section-title" style="margin:0">Input data OPD terbaru ({{ label_periode }})</h3>
+      <a class="btn btn-ghost btn-sm" href="{% url 'daftar_pencapaian' %}">Lihat semua</a>
+    </div>
     <ul class="daftar-item">
-      {% for b in jatuh_tempo %}
+      {% for p in pencapaian_terbaru %}
         <li>
-          <div class="tgl"><b>{{ b.batas_waktu|date:"d" }}</b><span>{{ b.batas_waktu|date:"M" }}</span></div>
-          <div>
-            <div class="item-judul">{{ b.kode }} · {{ b.jenis_data }}</div>
-            <div class="item-sub">{{ b.opd }} · belum diterima</div>
+          <div class="tgl"><b>{{ p.diubah|date:"d" }}</b><span>{{ p.diubah|date:"M" }}</span></div>
+          <div style="flex:1">
+            <div class="item-judul">{{ p.komoditas.nama_komoditas }} ({{ p.nilai }} {{ p.jenis_data.satuan|default:"" }})</div>
+            <div class="item-sub">{{ p.opd.nama_opd }} · {{ p.tahun }} {{ p.triwulan }} · {{ p.get_verifikasi_display }}</div>
           </div>
         </li>
       {% empty %}
-        <li class="muted">Tidak ada batas data yang mendekat. 🎉</li>
+        <li class="muted">Belum ada data pada periode {{ label_periode }}.</li>
       {% endfor %}
     </ul>
   </div>
 </section>
 
-{# ---- Ringkasan indikator triwulan berjalan ---- #}
+{# ---- Ringkasan indikator triwulan ---- #}
 <div class="card card-pad">
   <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px">
-    <h3 class="section-title" style="margin:0">Ringkasan indikator triwulan {{ triwulan }}</h3>
+    <h3 class="section-title" style="margin:0">Ringkasan indikator triwulan {{ triwulan }} ({{ tahun }})</h3>
     <a class="btn btn-ghost btn-sm" href="{% url 'indikator' %}">Lihat rekap lengkap</a>
   </div>
   <div class="tabel-wrap">

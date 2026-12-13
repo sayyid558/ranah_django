@@ -1,0 +1,75 @@
+{% extends "base.html" %}
+{% load ranah_tags %}
+
+{% block content %}
+<div class="page-head">
+  <div>
+    <p class="eyebrow">Master Komoditas</p>
+    <h2>Upload Excel Master Komoditas</h2>
+  </div>
+  <div class="aksi-kepala">
+    <a class="btn btn-ghost" href="{% url 'master_komoditas_tambah' %}">Input Manual</a>
+  </div>
+</div>
+
+<div class="card form-card">
+  <form method="post" enctype="multipart/form-data" id="uploadKomoditasForm" novalidate>
+    {% csrf_token %}
+
+    {% if form.non_field_errors %}
+      <div class="alert alert-warn">{{ form.non_field_errors }}</div>
+    {% endif %}
+
+    <div class="form-grid">
+      <div class="field lebar">
+        <label for="{{ form.subsektor.id_for_label }}">{{ form.subsektor.label }}<em>*</em></label>
+        {{ form.subsektor }}
+        {% if form.subsektor.help_text %}<small>{{ form.subsektor.help_text }}</small>{% endif %}
+        {% for e in form.subsektor.errors %}<small class="err">{{ e }}</small>{% endfor %}
+      </div>
+
+      <div class="field lebar">
+        <button type="button" id="btnUnduhTemplate" class="btn btn-ghost">
+          Unduh Template Excel (.xlsx) untuk Subsektor Terpilih
+        </button>
+        <small id="infoTemplate">Pilih subsektor di atas terlebih dahulu, lalu klik tombol untuk mengunduh template khusus subsektor tersebut.</small>
+      </div>
+
+      <div class="field lebar">
+        <label for="{{ form.berkas_excel.id_for_label }}">{{ form.berkas_excel.label }}</label>
+        {{ form.berkas_excel }}
+        {% if form.berkas_excel.help_text %}<small>{{ form.berkas_excel.help_text }}</small>{% endif %}
+        {% for e in form.berkas_excel.errors %}<small class="err">{{ e }}</small>{% endfor %}
+      </div>
+    </div>
+
+    <div class="form-aksi">
+      <button class="btn btn-primary" type="submit">Upload &amp; Simpan</button>
+      <a class="btn btn-ghost" href="{% url 'master_komoditas_daftar' %}">Batal</a>
+    </div>
+  </form>
+</div>
+
+<script>
+    document.addEventListener("DOMContentLoaded", function () {
+    const formEl = document.getElementById("uploadKomoditasForm");
+    const selectSub = document.getElementById("{{ form.subsektor.id_for_label }}")
+        || (formEl ? formEl.querySelector("select[name='subsektor']") : null)
+        || (formEl ? formEl.querySelector("select") : null);
+    const btnUnduh = document.getElementById("btnUnduhTemplate");
+    const baseUrl = "{% url 'master_komoditas_template_excel' %}";
+
+    if (!btnUnduh) return;
+
+    btnUnduh.addEventListener("click", function () {
+        const subVal = selectSub ? (selectSub.value || "").trim() : "";
+        if (!subVal) {
+        alert("Silakan pilih Subsektor terlebih dahulu.");
+        if (selectSub) selectSub.focus();
+        return;
+        }
+        window.location.href = `${baseUrl}?subsektor=${encodeURIComponent(subVal)}`;
+    });
+    });
+</script>
+{% endblock %}

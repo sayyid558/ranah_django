@@ -39,7 +39,7 @@
             {% ikon "tambah" 18 %}<span>Hasil Input Data OPD</span>
       </a> -->
       <a class="nav-item {% if aktif == 'daftar_pencapaian' %}aktif{% endif %}" href="{% url 'daftar_pencapaian' %}">
-        {% ikon "tabel" 18 %}<span>Hasil Input Data OPD</span>
+        {% ikon "tabel" 18 %}<span>Hasil Input Data OPD Dan Fenomena</span>
       </a>
 
       <div class="nav-label">6 Komponen</div>
@@ -47,9 +47,26 @@
         <a class="nav-item {% if aktif == m.kunci %}aktif{% endif %}" href="{% url m.url %}">
           <span class="nav-nomor">{{ m.nomor }}</span><span>{{ m.judul }}</span>
         </a>
-        
-        
+  
+
       {% endfor %}
+      
+      {% if user.is_superuser or user.peran == "teknis" or user.peran == "admin" %}
+        <div class="nav-label">Master Data</div>
+        <a class="nav-item {% if aktif == 'master_opd' %}aktif{% endif %}" href="{% url 'master_opd_daftar' %}">
+          {% ikon "matriks" 18 %}<span>OPD</span>
+        </a>
+        <a class="nav-item {% if aktif == 'master_jenis_data' %}aktif{% endif %}" href="{% url 'master_jenis_data_daftar' %}">
+          {% ikon "tabel" 18 %}<span>Jenis Data</span>
+        </a>
+        <a class="nav-item {% if aktif == 'master_subsektor' %}aktif{% endif %}" href="{% url 'master_subsektor_daftar' %}">
+          {% ikon "tabel" 18 %}<span>Subsektor</span>
+        </a>
+        <a class="nav-item {% if aktif == 'master_komoditas' %}aktif{% endif %}" href="{% url 'master_komoditas_daftar' %}">
+          {% ikon "tabel" 18 %}<span>Komoditas</span>
+        </a>
+      {% endif %}
+
       {% if user.is_staff %}
         <div class="nav-label">Administrasi</div>
         <a class="nav-item" href="{% url 'admin:index' %}">{% ikon "matriks" 18 %}<span>Panel Admin</span></a>
@@ -58,10 +75,12 @@
 
     <div class="sidebar-foot">
       <div class="user-card">
-        <div class="avatar">{{ user.nama_tampil|slice:":1"|upper }}</div>
+        <div class="avatar">{{ user.nama_tampil|default:user.username|slice:":1"|upper }}</div>
         <div>
-          <div class="user-nama">{{ user.nama_tampil }}</div>
-          <div class="user-peran">{{ user.label_peran }}{% if user.opd %} · {{ user.opd }}{% endif %}</div>
+          <div class="user-nama">{{ user.nama_tampil|default:user.username }}</div>
+          <div class="user-peran">
+            {{ user.label_peran|default:user.peran }}{% if user.opd %} · {{ user.opd }}{% endif %}
+          </div>
         </div>
       </div>
       {# Logout wajib POST di Django 5 #}

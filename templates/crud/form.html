@@ -15,6 +15,11 @@
     <p class="eyebrow">Formulir</p>
     <h2>{{ aksi_label }} {{ judul }}</h2>
   </div>
+  {% if prefix == 'master_komoditas' %}
+    <div class="aksi-kepala">
+      <a class="btn btn-ghost" href="{% url 'master_komoditas_upload' %}">Upload Excel</a>
+    </div>
+  {% endif %}
 </div>
 
 <div class="card form-card">

@@ -80,14 +80,22 @@ PILIHAN_KODE_INDIKATOR = [(k, k) for k in ("H1", "H2", "H3", "P1", "P2", "P3")]
 # KOMPONEN 1 - Matriks Kebutuhan Data dan Jadwal
 # ===========================================================================
 class ButirData(models.Model):
-    """Satu baris = satu butir data yang diminta dari sebuah OPD/instansi."""
+    """Satu baris = satu butir data yang merujuk ke PencapaianData."""
 
-    kode = models.CharField("Kode butir", max_length=30, unique=True)
-    jenis_data = models.CharField("Jenis data", max_length=200)
-    sektor = models.CharField("Sektor", max_length=100)
+    pencapaian = models.OneToOneField(
+        "PencapaianData",
+        verbose_name="Data pencapaian OPD",
+        null=True,
+        blank=True,
+        on_delete=models.CASCADE,
+        related_name="butir_matriks",
+    )
+    kode = models.CharField("Kode butir", max_length=30, unique=True, null=True, blank=True)
+    jenis_data = models.CharField("Jenis data", max_length=200, blank=True)
+    sektor = models.CharField("Sektor", max_length=100, blank=True)
     opd = models.ForeignKey(
-        "accounts.Opd", verbose_name="OPD/Instansi", on_delete=models.PROTECT,
-        related_name="butir_data",
+        "OPD", verbose_name="OPD/Instansi", null=True, blank=True,
+        on_delete=models.SET_NULL, related_name="butir_data",
     )
     pic = models.ForeignKey(
         settings.AUTH_USER_MODEL, verbose_name="PIC", null=True, blank=True,
@@ -95,47 +103,37 @@ class ButirData(models.Model):
     )
     tahun = models.PositiveSmallIntegerField("Tahun", default=tahun_default)
     triwulan = models.PositiveSmallIntegerField("Triwulan", choices=PILIHAN_TRIWULAN, default=triwulan_sekarang)
-    periode_referensi = models.CharField("Periode referensi", max_length=100, help_text="Mis. Januari-Maret 2026")
-    cakupan = models.CharField("Cakupan", max_length=150, help_text="Mis. Seluruh kabupaten/kota")
-    satuan = models.CharField("Satuan", max_length=50, help_text="Mis. Ton, Juta Rupiah")
-    batas_waktu = models.DateField("Batas waktu penerimaan")
+    periode_referensi = models.CharField("Periode referensi", max_length=100, null=True, blank=True, help_text="Mis. Januari-Maret 2026")
+    cakupan = models.CharField("Cakupan", max_length=150, null=True, blank=True, help_text="Mis. Seluruh kabupaten/kota")
+    satuan = models.CharField("Satuan", max_length=50, blank=True, help_text="Mis. Ton, Juta Rupiah")
+    batas_waktu = models.DateField("Batas waktu penerimaan", null=True, blank=True)
     tanggal_diterima = models.DateField("Tanggal diterima", null=True, blank=True)
-    status = models.CharField("Status", max_length=15, choices=PILIHAN_STATUS_DATA, default=STATUS_BELUM)
+    status = models.CharField("Status", max_length=15, choices=PILIHAN_STATUS_DATA, blank=True, default="")
     catatan = models.TextField("Catatan", blank=True)
     dibuat = models.DateTimeField(auto_now_add=True)
     diubah = models.DateTimeField(auto_now=True)
-
-    class Meta:
-        ordering = ["tahun", "triwulan", "batas_waktu", "kode"]
-        verbose_name = "Butir data"
-        verbose_name_plural = "Butir data"
-
+    
     def __str__(self):
-        return f"{self.kode} - {self.jenis_data}"
+        bagian = []
+        if self.kode:
+            bagian.append(self.kode)
+        else:
+            bagian.append(f"#{self.pk}")
 
-    # --- Properti turunan (tidak disimpan di database) --------------------
-    @property
-    def tepat_waktu(self) -> bool:
-        """True bila sudah diterima pada/ sebelum batas waktu."""
-        return self.tanggal_diterima is not None and self.tanggal_diterima <= self.batas_waktu
+        detail = self.jenis_data or (self.pencapaian.komoditas.nama_komoditas if self.pencapaian and self.pencapaian.komoditas else "")
+        if detail:
+            bagian.append(detail)
 
-    @property
-    def terlambat(self) -> bool:
-        """True bila diterima setelah batas, atau belum diterima padahal batas lewat."""
-        if self.tanggal_diterima:
-            return self.tanggal_diterima > self.batas_waktu
-        return timezone.localdate() > self.batas_waktu
+        if self.opd:
+            bagian.append(str(self.opd))
 
-    @property
-    def jumlah_permintaan_ulang(self) -> int:
-        """Berapa kali butir ini diminta ulang (dari komponen 2)."""
-        return self.log_verifikasi.filter(perlu_permintaan_ulang=True).count()
+        if self.tahun or self.triwulan:
+            waktu = f"{self.tahun or ''} TW{self.triwulan or ''}".strip()
+            bagian.append(waktu)
 
-    def save(self, *args, **kwargs):
-        # Bila tanggal diterima diisi tetapi status masih "belum", naikkan ke "diterima".
-        if self.tanggal_diterima and self.status == STATUS_BELUM:
-            self.status = STATUS_DITERIMA
-        super().save(*args, **kwargs)
+        return " – ".join(bagian)
+    
+    
 
 
 # ===========================================================================
@@ -248,7 +246,7 @@ class TindakLanjut(models.Model):
         on_delete=models.SET_NULL, related_name="tindak_lanjut",
     )
     opd = models.ForeignKey(
-        "accounts.Opd", verbose_name="OPD/Instansi", null=True, blank=True,
+        "OPD", verbose_name="OPD/Instansi", null=True, blank=True,
         on_delete=models.SET_NULL, related_name="tindak_lanjut",
     )
     penanggung_jawab = models.ForeignKey(
@@ -352,21 +350,210 @@ class TargetIndikator(models.Model):
 # KOMPONEN 7 - Input Data (input data dari OPD terkait)
 # ===========================================================================
 class OPD(models.Model):
-    nama_opd = models.CharField(max_length=100)
+    inisial_opd = models.CharField("Inisial OPD", max_length=20, primary_key=True)
+    nama_opd = models.CharField("Nama OPD", max_length=150)
+
+    class Meta:
+        ordering = ["inisial_opd"]
+        verbose_name = "OPD"
+        verbose_name_plural = "OPD"
 
     def __str__(self):
-        return self.nama_opd
+        return f"{self.inisial_opd} - {self.nama_opd}"
+
 
 class JenisData(models.Model):
-    opd = models.ForeignKey(OPD, on_delete=models.CASCADE, related_name='jenis_data')
-    nama_jenis_data = models.CharField(max_length=150)
+    inisial_jenis_data = models.CharField("Inisial Jenis Data", max_length=20, primary_key=True)
+    opd = models.ForeignKey(
+        OPD,
+        verbose_name="OPD",
+        on_delete=models.CASCADE,
+        related_name="jenis_data",
+    )
+    nama_opd = models.CharField("Nama OPD", max_length=150, blank=True)
+    nama_jenis_data = models.CharField("Nama Jenis Data", max_length=150)
+    satuan = models.CharField("Satuan", max_length=50, blank=True, help_text="Mis. Ton, Ha, Rupiah, Unit")
+
+    class Meta:
+        ordering = ["inisial_jenis_data"]
+        verbose_name = "Jenis data"
+        verbose_name_plural = "Jenis data"
+
+    def save(self, *args, **kwargs):
+        if self.opd_id:
+            self.nama_opd = self.opd.nama_opd
+        super().save(*args, **kwargs)
 
     def __str__(self):
-        return self.nama_jenis_data
+        return f"{self.inisial_jenis_data} - {self.nama_jenis_data}"
+
+
+class Subsektor(models.Model):
+    inisial_subsektor = models.CharField("Inisial Subsektor", max_length=20, primary_key=True)
+    jenis_data = models.ForeignKey(
+        JenisData,
+        verbose_name="Jenis Data",
+        on_delete=models.CASCADE,
+        related_name="subsektor",
+    )
+    nama_opd = models.CharField("Nama OPD", max_length=150, blank=True)
+    inisial_opd = models.CharField("Inisial OPD", max_length=20, blank=True)
+    nama_jenis_data = models.CharField("Nama Jenis Data", max_length=150, blank=True)
+    satuan = models.CharField("Satuan", max_length=50, blank=True)
+    nama_subsektor = models.CharField("Nama Subsektor", max_length=150)
+
+    class Meta:
+        ordering = ["inisial_subsektor"]
+        verbose_name = "Subsektor"
+        verbose_name_plural = "Subsektor"
+
+    def save(self, *args, **kwargs):
+        if self.jenis_data_id:
+            jd = self.jenis_data
+            self.nama_jenis_data = jd.nama_jenis_data
+            self.satuan = jd.satuan
+            self.inisial_opd = jd.opd.inisial_opd
+            self.nama_opd = jd.opd.nama_opd
+        super().save(*args, **kwargs)
+
+    def __str__(self):
+        return f"{self.inisial_subsektor} - {self.nama_subsektor}"
+
+
+class Komoditas(models.Model):
+    inisial_komoditas = models.CharField("Inisial Komoditas", max_length=20, primary_key=True)
+    subsektor = models.ForeignKey(
+        Subsektor,
+        verbose_name="Subsektor",
+        on_delete=models.CASCADE,
+        related_name="komoditas",
+    )
+    nama_opd = models.CharField("Nama OPD", max_length=150, blank=True)
+    inisial_opd = models.CharField("Inisial OPD", max_length=20, blank=True)
+    nama_jenis_data = models.CharField("Nama Jenis Data", max_length=150, blank=True)
+    inisial_jenis_data = models.CharField("Inisial Jenis Data", max_length=20, blank=True)
+    nama_subsektor = models.CharField("Nama Subsektor", max_length=150, blank=True)
+    nama_komoditas = models.CharField("Nama Komoditas", max_length=150)
+
+    class Meta:
+        ordering = ["inisial_komoditas"]
+        verbose_name = "Komoditas"
+        verbose_name_plural = "Komoditas"
+
+    def save(self, *args, **kwargs):
+        if self.subsektor_id:
+            sub = self.subsektor
+            jd = sub.jenis_data
+            self.nama_subsektor = sub.nama_subsektor
+            self.inisial_jenis_data = jd.inisial_jenis_data
+            self.nama_jenis_data = jd.nama_jenis_data
+            self.inisial_opd = jd.opd.inisial_opd
+            self.nama_opd = jd.opd.nama_opd
+        super().save(*args, **kwargs)
+
+    def __str__(self):
+        return f"{self.inisial_komoditas} - {self.nama_komoditas}"
+
+    batas_waktu = models.CharField(
+        "Batas Waktu",
+        max_length=150,
+        default="tanggal 15 setiap bulan terakhir di triwulannya",
+        blank=True,
+    )
+    pic = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        verbose_name="PIC",
+        related_name="komoditas_pic",
+    )
+
+
+PILIHAN_TRIWULAN_PENCAPAIAN = [
+    ("TW I", "Triwulan I"),
+    ("TW II", "Triwulan II"),
+    ("TW III", "Triwulan III"),
+    ("TW IV", "Triwulan IV"),
+]
+
+PILIHAN_VERIFIKASI = [
+    ("menunggu", "Menunggu Verifikasi"),
+    ("perbaikan", "Perlu Perbaikan"),
+    ("ditolak", "Ditolak"),
+    ("diterima", "Diterima"),
+]
 
 class PencapaianData(models.Model):
-    opd = models.CharField(max_length=50)
-    jenis_data = models.CharField(max_length=100) # Ubah jadi CharField biasa
-    tahun = models.IntegerField()
-    triwulan = models.CharField(max_length=10, choices=[('TW I', 'Triwulan I'), ('TW II', 'Triwulan II'), ('TW III', 'Triwulan III'), ('TW IV', 'Triwulan IV')])
-    nilai = models.FloatField()
+    opd = models.ForeignKey(
+        OPD,
+        verbose_name="OPD",
+        on_delete=models.PROTECT,
+        related_name="pencapaian_data",
+    )
+    jenis_data = models.ForeignKey(
+        JenisData,
+        verbose_name="Jenis Data",
+        on_delete=models.PROTECT,
+        related_name="pencapaian_data",
+    )
+    subsektor = models.ForeignKey(
+        Subsektor,
+        verbose_name="Subsektor",
+        on_delete=models.PROTECT,
+        related_name="pencapaian_data",
+        null=True,
+        blank=True,
+    )
+    komoditas = models.ForeignKey(
+        Komoditas,
+        verbose_name="Komoditas",
+        on_delete=models.PROTECT,
+        related_name="pencapaian_data",
+        null=True,
+        blank=True,
+    )
+    tahun = models.IntegerField("Tahun")
+    triwulan = models.CharField("Triwulan", max_length=10, choices=PILIHAN_TRIWULAN_PENCAPAIAN)
+    nilai = models.FloatField("Nilai")
+    diinput_oleh = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        verbose_name="Diinput oleh",
+        null=True,
+        blank=True,
+        on_delete=models.SET_NULL,
+        related_name="pencapaian_diinput",
+    )
+    dibuat = models.DateTimeField("Waktu diinput", auto_now_add=True)
+    diubah = models.DateTimeField("Timestamp", auto_now=True, null=True, blank=True)
+
+    nilai = models.FloatField("Nilai")
+    fenomena = models.TextField("Fenomena", blank=True, default="")
+
+    # Tambahan untuk Komponen 2 (Log Verifikasi oleh Tim Teknis)
+    verifikasi = models.CharField(
+        "Verifikasi",
+        max_length=20,
+        choices=PILIHAN_VERIFIKASI,
+        default="menunggu",
+    )
+    catatan_verifikasi = models.TextField(
+        "Catatan Tim Teknis",
+        blank=True,
+        default="",
+    )
+    diverifikasi_oleh = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="verifikasi_pencapaian",
+        verbose_name="Diverifikasi oleh",
+    )
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(
+                fields=["komoditas", "tahun", "triwulan"],
+                name="unik_pencapaian_komoditas_tahun_triwulan",
+            )
+        ]

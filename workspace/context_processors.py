@@ -8,18 +8,12 @@ from accounts.permissions import label_hak
 
 # (kunci komponen, nomor, judul, nama URL, nama ikon, deskripsi singkat)
 KOMPONEN = [
-    ("matriks", 1, "Matriks Kebutuhan Data dan Jadwal", "matriks_daftar", "matriks",
-     "Daftar butir data, OPD, PIC, batas waktu, dan status penerimaan."),
-    ("verifikasi", 2, "Log Verifikasi dan Permintaan Ulang", "verifikasi_daftar", "verifikasi",
-     "Hasil pemeriksaan data dan klarifikasi dengan OPD/instansi."),
-    ("tindaklanjut", 3, "Matriks Tindak Lanjut Forum", "tindaklanjut_daftar", "tindaklanjut",
-     "Isu forum, penanggung jawab, batas waktu, dan status."),
-    ("kalender", 4, "Kalender Koordinasi dan Pengingat", "kalender", "kalender",
-     "Jadwal forum, batas waktu data, dan pengingat otomatis."),
-    ("pustaka", 5, "Pustaka Dokumen", "pustaka", "pustaka",
-     "SOP, format, panduan, notulen, dan bahan forum/analisis."),
-    ("indikator", 6, "Rekap Indikator", "indikator", "indikator",
-     "Capaian indikator H1-H3 dan P1-P3 per triwulan."),
+    ("matriks", "1", "Matriks Kebutuhan Data dan Jadwal", "matriks_daftar", "matriks", "Daftar komoditas, OPD, PIC, batas waktu, dan jadwal pengumpulan."),
+    ("verifikasi", "2", "Log Verifikasi dan Permintaan Ulang", "verifikasi_daftar", "verifikasi", "Hasil pemeriksaan data dan status verifikasi dari Tim Teknis."),
+    ("tindaklanjut", "3", "Matriks Tindak Lanjut Forum", "tindaklanjut_daftar", "tindaklanjut", "Isu forum, penanggung jawab, batas waktu, dan status."),
+    ("kalender", "4", "Kalender Koordinasi dan Pengingat", "kalender", "kalender", "Jadwal forum, batas waktu data, dan pengingat otomatis."),
+    ("pustaka", "5", "Pustaka Dokumen", "pustaka", "pustaka", "SOP, format, panduan, notulen, dan bahan forum/analisis."),
+    ("indikator", "6", "Rekap Indikator", "indikator", "indikator", "Capaian indikator H1–H3 dan P1–P3 per triwulan."),
 ]
 
 

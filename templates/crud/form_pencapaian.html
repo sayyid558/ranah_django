@@ -1,93 +1,685 @@
-{% extends 'base.html' %}
+{% extends "base.html" %}
+{% load static %}
+
+{% block title %}Input Data OPD dan Fenomena — RANAH{% endblock %}
 
 {% block content %}
-<div class="container mt-4">
-    <h2>Input Nilai Berdasarkan OPD & Jenis Data</h2>
-    <!-- KODE UNTUK MENAMPILKAN POPUP/NOTIFIKASI -->
-    <!-- {% if messages %}
-        {% for message in messages %}
-            <div class="alert alert-success alert-dismissible fade show" role="alert">
-                {{ message }}
-                <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+<style>
+    .ranah-page-wrap {
+        max-width: 1280px;
+        margin: 0 auto;
+    }
+    .ranah-breadcrumb {
+        display: flex;
+        align-items: center;
+        gap: 0.45rem;
+        font-size: 0.84rem;
+        color: #64748b;
+        margin-bottom: 0.85rem;
+    }
+    .ranah-breadcrumb a {
+        color: #64748b;
+        text-decoration: none;
+        transition: color 0.15s ease;
+    }
+    .ranah-breadcrumb a:hover {
+        color: #ea580c;
+    }
+    .ranah-header-banner {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        gap: 1.25rem;
+        flex-wrap: wrap;
+        background: linear-gradient(135deg, #fffaf5 0%, #fff3e6 100%);
+        border: 1px solid #fed7aa;
+        border-radius: 16px;
+        padding: 1.35rem 1.6rem;
+        margin-bottom: 1.5rem;
+    }
+    .ranah-badge-eyebrow {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.4rem;
+        font-size: 0.72rem;
+        font-weight: 700;
+        letter-spacing: 0.06em;
+        text-transform: uppercase;
+        color: #c2410c;
+        background: #ffedd5;
+        padding: 0.25rem 0.65rem;
+        border-radius: 999px;
+        margin-bottom: 0.45rem;
+    }
+    .ranah-header-banner h2 {
+        margin: 0 0 0.25rem 0;
+        font-size: 1.45rem;
+        color: #1e293b;
+    }
+    .ranah-header-banner p {
+        margin: 0;
+        font-size: 0.9rem;
+        color: #64748b;
+    }
+
+    /* Grid Utama 2 Kolom */
+    .ranah-split-grid {
+        display: grid;
+        grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr);
+        gap: 1.5rem;
+        align-items: start;
+    }
+    @media (max-width: 1024px) {
+        .ranah-split-grid {
+            grid-template-columns: 1fr;
+        }
+    }
+
+    /* Kartu Form */
+    .ranah-card {
+        background: #ffffff;
+        border: 1px solid #e2e8f0;
+        border-radius: 16px;
+        padding: 1.5rem;
+        box-shadow: 0 4px 18px rgba(15, 23, 42, 0.04);
+    }
+    .ranah-card-accent {
+        border-top: 4px solid #f97316;
+    }
+    .ranah-card-head {
+        display: flex;
+        align-items: flex-start;
+        gap: 0.85rem;
+        padding-bottom: 1rem;
+        margin-bottom: 1.25rem;
+        border-bottom: 1px solid #f1f5f9;
+    }
+    .ranah-icon-box {
+        width: 40px;
+        height: 40px;
+        border-radius: 11px;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        flex-shrink: 0;
+        background: #fff7ed;
+        color: #ea580c;
+        border: 1px solid #fed7aa;
+    }
+    .ranah-card-head h3 {
+        margin: 0.1rem 0 0.2rem 0;
+        font-size: 1.1rem;
+        color: #0f172a;
+    }
+    .ranah-card-head .sub {
+        margin: 0;
+        font-size: 0.84rem;
+        color: #64748b;
+        line-height: 1.45;
+    }
+
+    /* Sub-seksi di dalam Form Satuan */
+    .ranah-section-label {
+        font-size: 0.76rem;
+        font-weight: 700;
+        text-transform: uppercase;
+        letter-spacing: 0.05em;
+        color: #94a3b8;
+        margin: 0 0 0.75rem 0;
+        display: flex;
+        align-items: center;
+        gap: 0.5rem;
+    }
+    .ranah-section-label::after {
+        content: "";
+        flex: 1;
+        height: 1px;
+        background: #f1f5f9;
+    }
+    .ranah-form-grid-2 {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 0.95rem 1rem;
+        margin-bottom: 1.25rem;
+    }
+    .ranah-form-grid-3 {
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 0.95rem 1rem;
+        margin-bottom: 1rem;
+    }
+    @media (max-width: 640px) {
+        .ranah-form-grid-2,
+        .ranah-form-grid-3 {
+            grid-template-columns: 1fr;
+        }
+    }
+
+    .ranah-field label {
+        display: block;
+        font-size: 0.84rem;
+        font-weight: 600;
+        color: #334155;
+        margin-bottom: 0.35rem;
+    }
+    .ranah-field .req {
+        color: #ef4444;
+    }
+    .ranah-field .input,
+    .ranah-field select,
+    .ranah-field input[type="text"],
+    .ranah-field input[type="number"],
+    .ranah-field textarea {
+        width: 100%;
+        border: 1px solid #cbd5e1;
+        border-radius: 10px;
+        padding: 0.58rem 0.8rem;
+        font-size: 0.9rem;
+        color: #1e293b;
+        background-color: #ffffff;
+        transition: border-color 0.15s ease, box-shadow 0.15s ease;
+    }
+    .ranah-field .input:focus,
+    .ranah-field select:focus,
+    .ranah-field input:focus,
+    .ranah-field textarea:focus {
+        outline: none;
+        border-color: #f97316;
+        box-shadow: 0 0 0 3px rgba(249, 115, 22, 0.14);
+    }
+    .ranah-field select:disabled,
+    .ranah-field input:disabled {
+        background-color: #f8fafc;
+        color: #64748b;
+        cursor: not-allowed;
+    }
+    .ranah-err {
+        display: block;
+        color: #dc2626;
+        font-size: 0.78rem;
+        margin-top: 0.25rem;
+    }
+
+    /* Stepper Impor Massal */
+    .ranah-step-box {
+        background: #f8fafc;
+        border: 1px solid #e2e8f0;
+        border-radius: 12px;
+        padding: 1rem 1.1rem;
+        margin-bottom: 1rem;
+    }
+    .ranah-step-title {
+        display: flex;
+        align-items: center;
+        gap: 0.55rem;
+        font-size: 0.88rem;
+        font-weight: 700;
+        color: #1e293b;
+        margin-bottom: 0.75rem;
+    }
+    .ranah-step-num {
+        width: 22px;
+        height: 22px;
+        border-radius: 999px;
+        background: #ea580c;
+        color: #ffffff;
+        font-size: 0.75rem;
+        font-weight: 700;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+    }
+
+    /* Dropzone File Excel */
+    .ranah-dropzone {
+        position: relative;
+        border: 1.5px dashed #fdba74;
+        background: #fffaf5;
+        border-radius: 12px;
+        padding: 1.1rem;
+        text-align: center;
+        transition: border-color 0.15s ease, background-color 0.15s ease;
+        cursor: pointer;
+    }
+    .ranah-dropzone:hover {
+        border-color: #ea580c;
+        background: #fff7ed;
+    }
+    .ranah-dropzone input[type="file"] {
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        opacity: 0;
+        cursor: pointer;
+    }
+    .ranah-file-badge {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.4rem;
+        margin-top: 0.45rem;
+        padding: 0.25rem 0.65rem;
+        border-radius: 999px;
+        background: #ffffff;
+        border: 1px solid #e2e8f0;
+        font-size: 0.8rem;
+        color: #334155;
+        font-weight: 500;
+    }
+
+    /* Tombol Aksi */
+    .ranah-actions {
+        display: flex;
+        align-items: center;
+        gap: 0.65rem;
+        flex-wrap: wrap;
+        padding-top: 0.95rem;
+        margin-top: 0.5rem;
+        border-top: 1px solid #f1f5f9;
+    }
+    .ranah-btn-template {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 0.45rem;
+        width: 100%;
+        padding: 0.62rem 1rem;
+        border-radius: 10px;
+        font-size: 0.88rem;
+        font-weight: 600;
+        color: #c2410c;
+        background: #ffffff;
+        border: 1px solid #fdba74;
+        text-decoration: none;
+        transition: all 0.15s ease;
+    }
+    .ranah-btn-template:hover {
+        background: #ffedd5;
+        border-color: #f97316;
+    }
+</style>
+
+<div class="ranah-page-wrap">
+    <!-- Breadcrumb -->
+    <nav class="ranah-breadcrumb" aria-label="Breadcrumb">
+        <a href="{% url 'dashboard' %}">Beranda</a>
+        <span>›</span>
+        <a href="{% url 'daftar_pencapaian' %}">Daftar Pencapaian Data OPD</a>
+        <span>›</span>
+        <span style="color: #1e293b; font-weight: 600;">Input Data &amp; Fenomena</span>
+    </nav>
+
+    <!-- Header Banner -->
+    <div class="ranah-header-banner">
+        <div>
+            <span class="ranah-badge-eyebrow">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="12" y1="18" x2="12" y2="12"/><line x1="9" y1="15" x2="15" y2="15"/></svg>
+                Hasil Input Data OPD
+            </span>
+            <h2>Input Pencapaian Data OPD dan Fenomena</h2>
+            <p>Lengkapi capaian data secara satuan per komoditas atau unggah sekaligus per subsektor melalui template Excel.</p>
+        </div>
+        <div>
+            <a href="{% url 'daftar_pencapaian' %}" class="btn btn-ghost" style="display: inline-flex; align-items: center; gap: 0.45rem; border-radius: 10px;">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="19" y1="12" x2="5" y2="12"/><polyline points="12 19 5 12 12 5"/></svg>
+                Lihat Daftar Data OPD
+            </a>
+        </div>
+    </div>
+
+    <!-- Layout 2 Kolom -->
+    <div class="ranah-split-grid">
+
+        <!-- =============================================================== -->
+        <!-- KOLOM KIRI: FORM INPUT SATUAN                                   -->
+        <!-- =============================================================== -->
+        <section class="ranah-card ranah-card-accent">
+            <div class="ranah-card-head">
+                <div class="ranah-icon-box">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>
+                </div>
+                <div>
+                    <span style="font-size: 0.72rem; font-weight: 700; color: #ea580c; letter-spacing: 0.05em;">INPUT SATUAN</span>
+                    <h3>Input Data per Komoditas</h3>
+                    <p class="sub">Pilih hierarki data secara berurutan lalu masukkan nilai capaian dan penjelasan fenomena.</p>
+                </div>
             </div>
-        {% endfor %}
-    {% endif %} -->
-    <!-- AKHIR KODE NOTIFIKASI -->
-    <form method="post" id="pencapaianForm" data-jenis-data-url="{% url 'get_jenis_data' %}">
-        {% csrf_token %}
-        {{ form.as_p }}
-        <button type="submit" class="btn btn-primary">Simpan</button>
-    </form>
+
+            <form method="post" action="{% url 'tambah_pencapaian' %}">
+                {% csrf_token %}
+
+                {% if form.non_field_errors %}
+                <div class="alert alert-warn" style="margin-bottom: 1rem;">
+                    {{ form.non_field_errors }}
+                </div>
+                {% endif %}
+
+                <div class="ranah-section-label">1. Identitas Komoditas</div>
+                <div class="ranah-form-grid-2">
+                    <div class="ranah-field">
+                        <label for="{{ form.opd.id_for_label }}">{{ form.opd.label }} <span class="req">*</span></label>
+                        {{ form.opd }}
+                        {% if form.opd.errors %}
+                            <span class="ranah-err">{{ form.opd.errors|striptags }}</span>
+                        {% endif %}
+                    </div>
+
+                    <div class="ranah-field">
+                        <label for="{{ form.jenis_data.id_for_label }}">{{ form.jenis_data.label }} <span class="req">*</span></label>
+                        {{ form.jenis_data }}
+                        {% if form.jenis_data.errors %}
+                            <span class="ranah-err">{{ form.jenis_data.errors|striptags }}</span>
+                        {% endif %}
+                    </div>
+
+                    <div class="ranah-field">
+                        <label for="{{ form.subsektor.id_for_label }}">{{ form.subsektor.label }} <span class="req">*</span></label>
+                        {{ form.subsektor }}
+                        {% if form.subsektor.errors %}
+                            <span class="ranah-err">{{ form.subsektor.errors|striptags }}</span>
+                        {% endif %}
+                    </div>
+
+                    <div class="ranah-field">
+                        <label for="{{ form.komoditas.id_for_label }}">{{ form.komoditas.label }} <span class="req">*</span></label>
+                        {{ form.komoditas }}
+                        {% if form.komoditas.errors %}
+                            <span class="ranah-err">{{ form.komoditas.errors|striptags }}</span>
+                        {% endif %}
+                    </div>
+                </div>
+
+                <div class="ranah-section-label">2. Periode, Capaian &amp; Fenomena</div>
+                <div class="ranah-form-grid-3">
+                    <div class="ranah-field">
+                        <label for="{{ form.tahun.id_for_label }}">{{ form.tahun.label }} <span class="req">*</span></label>
+                        {{ form.tahun }}
+                        {% if form.tahun.errors %}
+                            <span class="ranah-err">{{ form.tahun.errors|striptags }}</span>
+                        {% endif %}
+                    </div>
+
+                    <div class="ranah-field">
+                        <label for="{{ form.triwulan.id_for_label }}">{{ form.triwulan.label }} <span class="req">*</span></label>
+                        {{ form.triwulan }}
+                        {% if form.triwulan.errors %}
+                            <span class="ranah-err">{{ form.triwulan.errors|striptags }}</span>
+                        {% endif %}
+                    </div>
+
+                    <div class="ranah-field">
+                        <label for="{{ form.nilai.id_for_label }}">{{ form.nilai.label }} <span class="req">*</span></label>
+                        {{ form.nilai }}
+                        {% if form.nilai.errors %}
+                            <span class="ranah-err">{{ form.nilai.errors|striptags }}</span>
+                        {% endif %}
+                    </div>
+                </div>
+
+                {% if form.fenomena %}
+                <div class="ranah-field" style="margin-bottom: 1.1rem;">
+                    <label for="{{ form.fenomena.id_for_label }}">{{ form.fenomena.label }}</label>
+                    {{ form.fenomena }}
+                    {% if form.fenomena.errors %}
+                        <span class="ranah-err">{{ form.fenomena.errors|striptags }}</span>
+                    {% endif %}
+                </div>
+                {% endif %}
+
+                <div class="ranah-actions">
+                    <button type="submit" class="btn btn-primary" style="display: inline-flex; align-items: center; gap: 0.45rem; border-radius: 10px; padding: 0.6rem 1.25rem;">
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><polyline points="20 6 9 17 4 12"/></svg>
+                        Simpan Data
+                    </button>
+                    <a href="{% url 'daftar_pencapaian' %}" class="btn btn-ghost" style="border-radius: 10px;">Batal</a>
+                </div>
+            </form>
+        </section>
+
+        <!-- =============================================================== -->
+        <!-- KOLOM KANAN: FORM IMPOR MASSAL VIA EXCEL                        -->
+        <!-- =============================================================== -->
+        <section class="ranah-card">
+            <div class="ranah-card-head">
+                <div class="ranah-icon-box" style="background: #ecfdf5; color: #059669; border-color: #a7f3d0;">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><path d="M8 13h2"/><path d="M8 17h2"/><path d="M14 13h2"/><path d="M14 17h2"/></svg>
+                </div>
+                <div>
+                    <span style="font-size: 0.72rem; font-weight: 700; color: #059669; letter-spacing: 0.05em;">IMPOR MASSAL EXCEL</span>
+                    <h3>Upload Nilai &amp; Fenomena (.xlsx)</h3>
+                    <p class="sub">Isi banyak komoditas sekaligus dalam satu subsektor pada periode tahun dan triwulan terpilih.</p>
+                </div>
+            </div>
+
+            <form method="post" action="{% url 'upload_pencapaian_excel' %}" enctype="multipart/form-data">
+                {% csrf_token %}
+
+                {% if upload_form.non_field_errors %}
+                <div class="alert alert-warn" style="margin-bottom: 1rem;">
+                    {{ upload_form.non_field_errors }}
+                </div>
+                {% endif %}
+
+                <!-- Langkah 1: Pilih Subsektor, Tahun, Triwulan & Unduh Template -->
+                <div class="ranah-step-box">
+                    <div class="ranah-step-title">
+                        <span class="ranah-step-num">1</span>
+                        <span>Pilih Target Data &amp; Unduh Template</span>
+                    </div>
+
+                    <div class="ranah-field" style="margin-bottom: 0.85rem;">
+                        <label for="id_upload_subsektor">Subsektor <span class="req">*</span></label>
+                        {{ upload_form.subsektor }}
+                        {% if upload_form.subsektor.errors %}
+                            <span class="ranah-err">{{ upload_form.subsektor.errors|striptags }}</span>
+                        {% endif %}
+                    </div>
+
+                    <div class="ranah-form-grid-2" style="margin-bottom: 0.9rem;">
+                        <div class="ranah-field">
+                            <label for="id_upload_tahun">Tahun <span class="req">*</span></label>
+                            {{ upload_form.tahun }}
+                            {% if upload_form.tahun.errors %}
+                                <span class="ranah-err">{{ upload_form.tahun.errors|striptags }}</span>
+                            {% endif %}
+                        </div>
+
+                        <div class="ranah-field">
+                            <label for="id_upload_triwulan">Triwulan <span class="req">*</span></label>
+                            {{ upload_form.triwulan }}
+                            {% if upload_form.triwulan.errors %}
+                                <span class="ranah-err">{{ upload_form.triwulan.errors|striptags }}</span>
+                            {% endif %}
+                        </div>
+                    </div>
+
+                    <a id="btn-unduh-template" href="{% url 'template_pencapaian_excel' %}" class="ranah-btn-template">
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+                        Unduh Template Excel (.xlsx)
+                    </a>
+                </div>
+
+                <!-- Langkah 2: Unggah File Excel -->
+                <div class="ranah-step-box" style="margin-bottom: 1.1rem;">
+                    <div class="ranah-step-title">
+                        <span class="ranah-step-num">2</span>
+                        <span>Unggah Template yang Sudah Diisi</span>
+                    </div>
+
+                    <div class="ranah-dropzone" id="dropzone-excel">
+                        {{ upload_form.berkas_excel }}
+                        <div style="color: #ea580c; margin-bottom: 0.35rem;">
+                            <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+                        </div>
+                        <div style="font-size: 0.86rem; font-weight: 600; color: #1e293b;">
+                            Klik untuk memilih file Excel (.xlsx)
+                        </div>
+                        <div style="font-size: 0.78rem; color: #64748b; margin-top: 0.15rem;">
+                            Pastikan kolom <strong>Nilai</strong> dan <strong>Fenomena</strong> sudah dilengkapi
+                        </div>
+                        <div class="ranah-file-badge" id="nama-file-terpilih">
+                            Belum ada file dipilih
+                        </div>
+                    </div>
+                    {% if upload_form.berkas_excel.errors %}
+                        <span class="ranah-err">{{ upload_form.berkas_excel.errors|striptags }}</span>
+                    {% endif %}
+                </div>
+
+                <button type="submit" class="btn btn-primary" style="width: 100%; display: inline-flex; justify-content: center; align-items: center; gap: 0.45rem; border-radius: 10px; padding: 0.65rem 1.2rem;">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+                    Upload &amp; Simpan Nilai
+                </button>
+            </form>
+        </section>
+
+    </div>
 </div>
 
-<!-- Script AJAX untuk Dropdown Dependent (OPD -> Jenis Data) -->
-<script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
 <script>
-    const dataJenisData = {
-        "Dinas Pertanian": [
-            "Luas Panen Padi", "Luas Panen Jagung", 
-            "Produksi Hortikultura Semusim", "Produksi Hortikultura Tahunan", 
-            "Harga Hortikultura Semusim", "Harga Hortikultura Tahunan"
-        ],
-        "Dinas Perkebunan": [
-            "Produksi Perkebunan Semusim", "Produksi Perkebunan Tahunan", 
-            "Harga Perkebunan Semusim", "Harga Perkebunan Tahunan"
-        ],
-        "Dinas Perikanan": [
-            "Produksi Perikanan Tangkap", "Harga Perikanan Tangkap", 
-            "Produksi Perikanan Budidaya", "Harga Perikanan Budidaya"
-        ],
-        "KPHL Pasaman Raya": [
-            "Produksi Komoditas Kehutanan", "Harga Komoditras Kehutanan"
-        ],
-        "Dinas PU": [
-            "Proyek yang sedang berjalan", "Anggaran Proyek Berjalan"
-        ]
-    };
+document.addEventListener("DOMContentLoaded", function () {
+    // -----------------------------------------------------------------------
+    // 1. Cascading Dropdown Form Satuan: OPD -> Jenis Data -> Subsektor -> Komoditas
+    // -----------------------------------------------------------------------
+    const opdSelect = document.getElementById("id_opd");
+    const jenisSelect = document.getElementById("id_jenis_data");
+    const subSelect = document.getElementById("id_subsektor");
+    const komSelect = document.getElementById("id_komoditas");
 
-    $('#id_opd').change(function () {
-        const selectedOpd = $(this).val();
-        const jenisDataSelect = $('#id_jenis_data');
-        
-        jenisDataSelect.empty();
-        jenisDataSelect.append('<option value="">---------</option>');
+    function resetSelect(el, placeholder) {
+        if (!el) return;
+        el.innerHTML = `<option value="">${placeholder}</option>`;
+    }
 
-        if (selectedOpd && dataJenisData[selectedOpd]) {
-            dataJenisData[selectedOpd].forEach(function (item) {
-                jenisDataSelect.append(`<option value="${item}">${item}</option>`);
-            });
+    async function loadJenisData(opdId, selectedVal = "") {
+        resetSelect(jenisSelect, "-- Pilih Jenis Data --");
+        resetSelect(subSelect, "-- Pilih Subsektor --");
+        resetSelect(komSelect, "-- Pilih Komoditas --");
+        if (!opdId) return;
+
+        const resp = await fetch(`{% url 'ajax_jenis_data' %}?opd_id=${encodeURIComponent(opdId)}`);
+        const data = await resp.json();
+        data.forEach(item => {
+            const opt = document.createElement("option");
+            opt.value = item.inisial_jenis_data;
+            opt.textContent = `${item.inisial_jenis_data} - ${item.nama_jenis_data}`;
+            if (selectedVal && selectedVal === item.inisial_jenis_data) opt.selected = true;
+            jenisSelect.appendChild(opt);
+        });
+    }
+
+    async function loadSubsektor(jenisId, selectedVal = "") {
+        resetSelect(subSelect, "-- Pilih Subsektor --");
+        resetSelect(komSelect, "-- Pilih Komoditas --");
+        if (!jenisId) return;
+
+        const resp = await fetch(`{% url 'ajax_subsektor' %}?jenis_data_id=${encodeURIComponent(jenisId)}`);
+        const data = await resp.json();
+        data.forEach(item => {
+            const opt = document.createElement("option");
+            opt.value = item.inisial_subsektor;
+            opt.textContent = `${item.inisial_subsektor} - ${item.nama_subsektor}`;
+            if (selectedVal && selectedVal === item.inisial_subsektor) opt.selected = true;
+            subSelect.appendChild(opt);
+        });
+    }
+
+    async function loadKomoditas(subId, selectedVal = "") {
+        resetSelect(komSelect, "-- Pilih Komoditas --");
+        if (!subId) return;
+
+        const resp = await fetch(`{% url 'ajax_komoditas' %}?subsektor_id=${encodeURIComponent(subId)}`);
+        const data = await resp.json();
+        data.forEach(item => {
+            const opt = document.createElement("option");
+            opt.value = item.inisial_komoditas;
+            opt.textContent = `${item.inisial_komoditas} - ${item.nama_komoditas}`;
+            if (selectedVal && selectedVal === item.inisial_komoditas) opt.selected = true;
+            komSelect.appendChild(opt);
+        });
+    }
+
+    if (opdSelect) {
+        opdSelect.addEventListener("change", function () {
+            loadJenisData(this.value);
+        });
+        if (opdSelect.value && jenisSelect && jenisSelect.options.length <= 1) {
+            loadJenisData(opdSelect.value);
         }
+    }
+
+    if (jenisSelect) {
+        jenisSelect.addEventListener("change", function () {
+            loadSubsektor(this.value);
+        });
+    }
+
+    if (subSelect) {
+        subSelect.addEventListener("change", function () {
+            loadKomoditas(this.value);
+        });
+    }
+
+    // -----------------------------------------------------------------------
+    // 2. Tombol Unduh Template Excel (membawa Subsektor, Tahun, & Triwulan)
+    // -----------------------------------------------------------------------
+    const btnUnduh = document.getElementById("btn-unduh-template");
+    const uploadSub = document.getElementById("id_upload_subsektor");
+    const uploadTahun = document.getElementById("id_upload_tahun");
+    const uploadTw = document.getElementById("id_upload_triwulan");
+
+    function updateUrlTemplate() {
+        if (!btnUnduh) return;
+        const sub = uploadSub ? uploadSub.value : "";
+        const thn = uploadTahun ? uploadTahun.value : "";
+        const tw = uploadTw ? uploadTw.value : "";
+        const baseUrl = "{% url 'template_pencapaian_excel' %}";
+        btnUnduh.href = `${baseUrl}?subsektor=${encodeURIComponent(sub)}&tahun=${encodeURIComponent(thn)}&triwulan=${encodeURIComponent(tw)}`;
+    }
+
+    [uploadSub, uploadTahun, uploadTw].forEach(el => {
+        if (el) el.addEventListener("change", updateUrlTemplate);
     });
+    updateUrlTemplate();
 
-    document.addEventListener("DOMContentLoaded", function () {
-        const inputNilai = document.getElementById("id_nilai");
-
-        if (inputNilai) {
-            // Format angka saat halaman dimuat (jika ada nilai sebelumnya)
-            if (inputNilai.value) {
-                let cleanVal = inputNilai.value.replace(/\D/g, "");
-                inputNilai.value = new Intl.NumberFormat("id-ID").format(cleanVal);
+    if (btnUnduh) {
+        btnUnduh.addEventListener("click", function (e) {
+            const sub = uploadSub ? uploadSub.value : "";
+            const thn = uploadTahun ? uploadTahun.value : "";
+            const tw = uploadTw ? uploadTw.value : "";
+            if (!sub) {
+                e.preventDefault();
+                alert("Wajib memilih Subsektor terlebih dahulu sebelum mengunduh template Excel.");
+                uploadSub?.focus();
+                return;
             }
-
-            // Format otomatis saat pengguna mengetik
-            inputNilai.addEventListener("input", function (e) {
-                let value = e.target.value.replace(/\D/g, ""); // Hanya ambil angka
-                if (value) {
-                    // Format ke Rupiah/Ribuan dengan titik (contoh: 60.000)
-                    e.target.value = new Intl.NumberFormat("id-ID").format(value);
-                } else {
-                    e.target.value = "";
-                }
-            });
-
-            // Bersihkan titik sebelum form disubmit agar valid di backend Django
-            const form = inputNilai.closest("form");
-            if (form) {
-                form.addEventListener("submit", function () {
-                    inputNilai.value = inputNilai.value.replace(/\./g, ""); // Hapus semua titik
-                });
+            if (!thn || !tw) {
+                e.preventDefault();
+                alert("Wajib memilih Tahun dan Triwulan terlebih dahulu.");
+                return;
             }
-        }
-    });
+            updateUrlTemplate();
+        });
+    }
+
+    // -----------------------------------------------------------------------
+    // 3. Tampilkan Nama File Excel Terpilih di Dropzone
+    // -----------------------------------------------------------------------
+    const fileInput = document.querySelector("#dropzone-excel input[type='file']");
+    const fileLabel = document.getElementById("nama-file-terpilih");
+    if (fileInput && fileLabel) {
+        fileInput.addEventListener("change", function () {
+            if (this.files && this.files.length > 0) {
+                fileLabel.textContent = "📄 " + this.files[0].name;
+                fileLabel.style.borderColor = "#fdba74";
+                fileLabel.style.color = "#c2410c";
+            } else {
+                fileLabel.textContent = "Belum ada file dipilih";
+                fileLabel.style.borderColor = "#e2e8f0";
+                fileLabel.style.color = "#334155";
+            }
+        });
+    }
+});
 </script>
 {% endblock %}
